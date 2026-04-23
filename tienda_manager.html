@@ -1,0 +1,1526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Tienda Manager</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --green:#1a7a3f;--green-light:#e8f5ee;--green-dark:#0f5229;
+  --red:#c0392b;--red-light:#fdecea;--amber:#d97706;--amber-light:#fffbeb;
+  --blue:#1d6fa4;--blue-light:#eff6ff;
+  --text:#1a1a1a;--text2:#555;--text3:#888;
+  --border:#e0e0e0;--bg:#f7f7f5;--card:#fff;
+  --radius:12px;--shadow:0 1px 4px rgba(0,0,0,.08);
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:15px}
+/* ─ NAV ─ */
+.topbar{background:var(--green);padding:12px 16px 10px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:100}
+.topbar h1{color:#fff;font-size:17px;font-weight:600;flex:1}
+.topbar .store-badge{background:rgba(255,255,255,.2);color:#fff;font-size:11px;padding:3px 8px;border-radius:20px}
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--border);display:flex;z-index:100;padding-bottom:env(safe-area-inset-bottom)}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;background:none;border:none;cursor:pointer;color:var(--text3);font-size:10px;font-family:inherit}
+.nav-btn svg{width:22px;height:22px}
+.nav-btn.active{color:var(--green)}
+.nav-btn.active svg path,.nav-btn.active svg rect,.nav-btn.active svg circle,.nav-btn.active svg polyline,.nav-btn.active svg line,.nav-btn.active svg polygon{stroke:var(--green)}
+/* ─ SCREENS ─ */
+.screen{display:none;padding:12px 14px 90px;min-height:calc(100vh - 52px)}
+.screen.active{display:block}
+/* ─ CARDS ─ */
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px;margin-bottom:10px;border:1px solid var(--border)}
+/* ─ STATS GRID ─ */
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.stat{background:var(--card);border-radius:var(--radius);padding:14px;border:1px solid var(--border)}
+.stat-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+.stat-val{font-size:24px;font-weight:600;line-height:1}
+.stat-sub{font-size:11px;color:var(--text3);margin-top:3px}
+.stat.warn .stat-val{color:var(--red)}
+.stat.ok .stat-val{color:var(--green)}
+/* ─ CATEGORY PILLS ─ */
+.pills{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px;scrollbar-width:none}
+.pills::-webkit-scrollbar{display:none}
+.pill{background:#fff;border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:12px;white-space:nowrap;cursor:pointer;color:var(--text2)}
+.pill.active{background:var(--green);border-color:var(--green);color:#fff}
+/* ─ SEARCH ─ */
+.search-wrap{position:relative;margin-bottom:10px}
+.search-wrap input{width:100%;padding:10px 14px 10px 38px;border:1px solid var(--border);border-radius:10px;font-size:14px;background:#fff;font-family:inherit}
+.search-icon{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--text3)}
+/* ─ PRODUCT ROW ─ */
+.prod-list{display:flex;flex-direction:column;gap:6px}
+.prod-row{background:#fff;border:1px solid var(--border);border-radius:10px;padding:12px 14px;cursor:pointer;transition:background .1s}
+.prod-row:active{background:#f5f5f5}
+.prod-row-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.prod-name{font-size:14px;font-weight:500;flex:1;line-height:1.3}
+.prod-cat-badge{font-size:10px;padding:2px 7px;border-radius:10px;font-weight:500;white-space:nowrap;flex-shrink:0}
+.prod-row-bot{display:flex;justify-content:space-between;align-items:center;margin-top:6px}
+.prod-detail{font-size:12px;color:var(--text3)}
+.stock-badge{font-size:11px;font-weight:600;padding:2px 8px;border-radius:8px}
+.badge-ok{background:#e8f5ee;color:#1a7a3f}
+.badge-low{background:var(--amber-light);color:var(--amber)}
+.badge-out{background:var(--red-light);color:var(--red)}
+/* ─ STATUS BAR ─ */
+.status-bar{display:flex;gap:6px;margin-bottom:12px}
+.status-item{flex:1;background:#fff;border-radius:10px;padding:10px 8px;text-align:center;border:1px solid var(--border)}
+.status-item span{display:block;font-size:10px;color:var(--text3);margin-bottom:2px}
+.status-item b{font-size:18px;font-weight:600}
+.status-item.out b{color:var(--red)}
+.status-item.low b{color:var(--amber)}
+.status-item.ok b{color:var(--green)}
+/* ─ MODAL ─ */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;align-items:flex-end}
+.overlay.open{display:flex}
+.modal{background:#fff;border-radius:20px 20px 0 0;width:100%;max-height:90vh;overflow-y:auto;padding:20px 16px 40px}
+.modal-handle{width:36px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 14px}
+.modal h2{font-size:16px;font-weight:600;margin-bottom:14px}
+.form-group{margin-bottom:12px}
+.form-group label{display:block;font-size:12px;color:var(--text3);margin-bottom:4px;font-weight:500}
+.form-group input,.form-group select{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:14px;font-family:inherit}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{display:block;width:100%;padding:13px;border-radius:10px;font-size:15px;font-weight:600;border:none;cursor:pointer;font-family:inherit;text-align:center}
+.btn-primary{background:var(--green);color:#fff}
+.btn-secondary{background:#f0f0f0;color:var(--text);margin-top:8px}
+.btn-danger{background:var(--red);color:#fff;margin-top:8px}
+.btn-row{display:flex;gap:8px;margin-top:4px}
+.btn-row .btn{flex:1}
+/* ─ RECEIVING ─ */
+.recv-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}
+.recv-item:last-child{border-bottom:none}
+.recv-name{flex:1;font-size:13px}
+.recv-name small{display:block;font-size:11px;color:var(--text3)}
+.recv-qty{display:flex;align-items:center;gap:6px}
+.qty-btn{width:30px;height:30px;border-radius:50%;border:1px solid var(--border);background:#fff;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1;color:var(--text)}
+.qty-input{width:46px;text-align:center;padding:5px 2px;border:1px solid var(--border);border-radius:6px;font-size:14px;font-family:inherit}
+/* ─ CHART BARS ─ */
+.mini-chart{display:flex;gap:4px;align-items:flex-end;height:50px;margin-top:8px}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px}
+.bar{width:100%;border-radius:3px 3px 0 0;min-height:2px;background:var(--green)}
+.bar-lbl{font-size:9px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;text-align:center}
+/* ─ SECTION HEADER ─ */
+.sec-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.sec-hdr h3{font-size:13px;font-weight:600;color:var(--text2)}
+.sec-hdr a{font-size:12px;color:var(--green);cursor:pointer}
+/* ─ RECEIVING SCREEN ─ */
+.recv-header{background:var(--green);color:#fff;border-radius:var(--radius);padding:14px 16px;margin-bottom:12px}
+.recv-header p{font-size:12px;opacity:.8;margin-top:3px}
+.recv-summary{display:flex;gap:8px;margin-bottom:12px}
+.recv-sum-item{flex:1;background:#fff;border-radius:10px;padding:10px;border:1px solid var(--border);text-align:center}
+.recv-sum-item span{font-size:10px;color:var(--text3);display:block}
+.recv-sum-item b{font-size:16px;font-weight:600;color:var(--green)}
+/* ─ TOAST ─ */
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(20px);background:#222;color:#fff;padding:9px 18px;border-radius:20px;font-size:13px;opacity:0;transition:all .3s;z-index:300;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+/* ─ EMPTY ─ */
+.empty{text-align:center;padding:40px 20px;color:var(--text3);font-size:14px}
+/* ─ REPORT ─ */
+.report-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px}
+.report-row:last-child{border-bottom:none}
+.report-label{color:var(--text2)}
+.report-val{font-weight:600}
+/* ─ PO ─ */
+.po-cat-section{margin-bottom:8px}
+.po-cat-hdr{display:flex;align-items:center;justify-content:space-between;padding:9px 14px;background:#fff;border:1px solid var(--border);border-radius:10px;cursor:pointer;font-size:13px;font-weight:600}
+.po-cat-hdr .cat-arrow{transition:transform .2s;color:var(--text3);font-size:16px}
+.po-cat-hdr.open .cat-arrow{transform:rotate(90deg)}
+.po-cat-body{display:none;border:1px solid var(--border);border-top:none;border-radius:0 0 10px 10px;background:#fff;overflow:hidden}
+.po-cat-body.open{display:block}
+.po-prod-row{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #f0f0f0}
+.po-prod-row:last-child{border-bottom:none}
+.po-prod-row.in-po{background:#f0faf4}
+.po-prod-info{flex:1;min-width:0}
+.po-prod-info .name{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.po-prod-info .detail{font-size:11px;color:var(--text3)}
+.po-qty-ctrl{display:flex;align-items:center;gap:5px;flex-shrink:0}
+.po-qty-btn{width:28px;height:28px;border-radius:50%;border:1px solid var(--border);background:#fff;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text);font-weight:500}
+.po-qty-btn.add{background:var(--green);border-color:var(--green);color:#fff}
+.po-qty-val{width:32px;text-align:center;font-size:14px;font-weight:600;color:var(--green)}
+.po-sticky{position:sticky;bottom:72px;left:0;right:0;padding:0 14px 8px;z-index:50;pointer-events:none}
+.po-sticky-inner{background:var(--green);color:#fff;border-radius:12px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;pointer-events:all;box-shadow:0 4px 16px rgba(0,0,0,.18)}
+.po-sticky-inner b{font-size:16px}
+.po-sticky-inner span{font-size:12px;opacity:.85}
+.po-view-btn{background:#fff;color:var(--green);border:none;border-radius:8px;padding:7px 14px;font-size:13px;font-weight:700;cursor:pointer}
+.po-line{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #f0f0f0}
+.po-line:last-child{border-bottom:none}
+.po-line-name{flex:1;font-size:13px}
+.po-line-name small{display:block;color:var(--text3);font-size:11px}
+.po-line-qty{display:flex;align-items:center;gap:4px}
+.po-line-cost{font-size:13px;font-weight:600;color:var(--green);min-width:52px;text-align:right}
+/* ─ ALERTS ─ */
+.alert-card{border-radius:10px;padding:11px 14px;margin-bottom:8px;display:flex;align-items:flex-start;gap:10px}
+.alert-card.critical{background:#fdecea;border:1px solid #f5c6c2}
+.alert-card.warning{background:#fffbeb;border:1px solid #fde68a}
+.alert-card.info{background:#eff6ff;border:1px solid #bfdbfe}
+.alert-icon{font-size:18px;flex-shrink:0;margin-top:1px}
+.alert-body{flex:1}
+.alert-title{font-size:13px;font-weight:600;margin-bottom:2px}
+.alert-sub{font-size:12px;color:var(--text3)}
+.alert-action{background:var(--green);color:#fff;border:none;border-radius:7px;padding:5px 11px;font-size:12px;font-weight:600;cursor:pointer;margin-top:6px;font-family:inherit}
+/* ─ SALES ─ */
+.sale-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #f0f0f0}
+.sale-row:last-child{border-bottom:none}
+.sale-bar-wrap{flex:1;height:7px;background:#f0f0f0;border-radius:4px;overflow:hidden}
+.sale-bar{height:100%;border-radius:4px;background:var(--green)}
+.sale-name{width:130px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sale-val{font-size:12px;font-weight:600;min-width:48px;text-align:right;color:var(--green)}
+/* ─ PRICE HISTORY ─ */
+.ph-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f0f0f0;font-size:13px}
+.ph-row:last-child{border-bottom:none}
+.ph-change-up{color:var(--red);font-weight:600}
+.ph-change-dn{color:var(--green);font-weight:600}
+.ph-change-eq{color:var(--text3)}
+/* ─ SCANNER ─ */
+.scanner-overlay{display:none;position:fixed;inset:0;background:#000;z-index:500;flex-direction:column;height:100vh;height:100dvh}
+.scanner-overlay.open{display:flex}
+.scanner-topbar{padding:16px;display:flex;align-items:center;gap:12px}
+.scanner-topbar button{background:none;border:none;color:#fff;font-size:24px;cursor:pointer;padding:4px}
+.scanner-topbar span{color:#fff;font-size:16px;font-weight:600;flex:1}
+#scanner-video{width:100%;flex:1;object-fit:cover}
+.scanner-frame{position:absolute;top:50%;left:50%;transform:translate(-50%,-60%);width:220px;height:160px;border:2px solid #fff;border-radius:12px;box-shadow:0 0 0 9999px rgba(0,0,0,.55)}
+.scanner-hint{position:absolute;bottom:120px;left:0;right:0;text-align:center;color:rgba(255,255,255,.8);font-size:13px}
+.scanner-manual{position:absolute;bottom:60px;left:20px;right:20px}
+.scanner-manual input{width:100%;padding:12px 14px;border-radius:10px;border:1.5px solid rgba(255,255,255,.4);background:rgba(255,255,255,.15);color:#fff;font-size:15px;font-family:inherit;text-align:center}
+.scanner-manual input::placeholder{color:rgba(255,255,255,.5)}
+/* ─ INSIGHT CHIP ─ */
+.chip{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600}
+.chip-red{background:var(--red-light);color:var(--red)}
+.chip-green{background:#e8f5ee;color:var(--green)}
+.chip-amber{background:var(--amber-light);color:var(--amber)}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>Tienda Manager</h1>
+  <button onclick="openScanner('search')" style="background:rgba(255,255,255,.2);border:none;color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer;display:flex;align-items:center;gap:5px;font-size:12px;font-family:inherit">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="5" height="5"/><rect x="16" y="3" width="5" height="5"/><rect x="3" y="16" width="5" height="5"/><path d="M21 16h-3v3M21 21v.01M16 16v.01"/></svg>
+    Scan
+  </button>
+  <span class="store-badge">My Store</span>
+</div>
+
+<!-- SCREENS -->
+<div id="screen-dash" class="screen active"></div>
+<div id="screen-inventory" class="screen"></div>
+<div id="screen-receive" class="screen"></div>
+<div id="screen-po" class="screen"></div>
+<div id="screen-alerts" class="screen"></div>
+<div id="screen-sales" class="screen"></div>
+<div id="screen-report" class="screen"></div>
+
+<!-- SCANNER OVERLAY -->
+<div class="scanner-overlay" id="scanner-overlay">
+  <div class="scanner-topbar">
+    <button onclick="closeScanner()">✕</button>
+    <span>Scan Barcode</span>
+  </div>
+  <div style="position:relative;flex:1;display:flex;flex-direction:column;background:#000;overflow:hidden">
+    <video id="scanner-video" autoplay playsinline muted style="width:100%;height:100%;object-fit:cover;display:block;background:#000"></video>
+    <div class="scanner-frame"></div>
+    <div id="scan-status" class="scanner-hint">Starting camera…</div>
+    <div class="scanner-manual">
+      <input type="number" id="scanner-manual-input" placeholder="Or type barcode manually…" inputmode="numeric" onkeydown="if(event.key==='Enter')scanManual(this.value)">
+    </div>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" onclick="nav('dash')" id="navbtn-dash">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Dash
+  </button>
+  <button class="nav-btn" onclick="nav('inventory')" id="navbtn-inventory">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 7H4a2 2 0 00-2 2v10a2 2 0 002 2h16a2 2 0 002-2V9a2 2 0 00-2-2z"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>Inventory
+  </button>
+  <button class="nav-btn" onclick="nav('po')" id="navbtn-po" style="position:relative">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>
+    PO<span id="po-nav-badge" style="display:none;position:absolute;top:4px;right:6px;background:#c0392b;color:#fff;border-radius:10px;font-size:9px;font-weight:700;padding:1px 5px;min-width:16px;text-align:center"></span>
+  </button>
+  <button class="nav-btn" onclick="nav('alerts')" id="navbtn-alerts" style="position:relative">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+    Alerts<span id="alert-nav-badge" style="display:none;position:absolute;top:4px;right:6px;background:#c0392b;color:#fff;border-radius:10px;font-size:9px;font-weight:700;padding:1px 5px;min-width:16px;text-align:center"></span>
+  </button>
+  <button class="nav-btn" onclick="nav('sales')" id="navbtn-sales">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>Sales
+  </button>
+</nav>
+
+<!-- MODALS -->
+<div class="overlay" id="overlay-product">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h2 id="modal-title">Product</h2>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────
+const SEED = [{"id":1,"category":"Beverage","company":"","name":"Vive 100 Goyi","size":"500","caseQty":24,"caseCost":43.0,"unitCost":1.79,"margin":0.45,"retailPrice":2.88,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":2,"category":"Beverage","company":"","name":"Vive Original","size":"500","caseQty":24,"caseCost":43.0,"unitCost":1.79,"margin":0.45,"retailPrice":2.88,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":3,"category":"Beverage","company":"Jumex","name":"Jumex Jugo","size":"413","caseQty":12,"caseCost":22.0,"unitCost":1.83,"margin":0.45,"retailPrice":2.95,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":4,"category":"Beverage","company":"Jumex","name":"Jugo De Kermato","size":"340","caseQty":24,"caseCost":42.0,"unitCost":1.75,"margin":0.45,"retailPrice":2.82,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":5,"category":"Beverage","company":"Jumex","name":"Jugo De Kermato","size":"445","caseQty":12,"caseCost":27.0,"unitCost":2.25,"margin":0.45,"retailPrice":3.62,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":6,"category":"Beverage","company":"Jumex","name":"Jugo De Kermato","size":"1.8L","caseQty":8,"caseCost":53.0,"unitCost":6.62,"margin":0.45,"retailPrice":10.66,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":7,"category":"Beverage","company":"","name":"Refresco Agua Mineral Topo Chico","size":"600","caseQty":12,"caseCost":27.0,"unitCost":2.25,"margin":0.45,"retailPrice":3.62,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":8,"category":"Beverage","company":"","name":"Refreco De Vidrio (Coca Cola)","size":"500","caseQty":24,"caseCost":51.0,"unitCost":2.12,"margin":0.45,"retailPrice":3.42,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":9,"category":"Beverage","company":"","name":"Manzana Sidral Mundet","size":"600","caseQty":12,"caseCost":23.0,"unitCost":1.92,"margin":0.45,"retailPrice":3.08,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":10,"category":"Beverage","company":"","name":"Penafiel","size":"600","caseQty":12,"caseCost":23.0,"unitCost":1.92,"margin":0.45,"retailPrice":3.08,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":11,"category":"Beverage","company":"","name":"Sangria Senorial","size":"600","caseQty":12,"caseCost":21.0,"unitCost":1.75,"margin":0.45,"retailPrice":2.82,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":12,"category":"Beverage","company":"Electrolit","name":"Fresa Kiwi","size":"625","caseQty":12,"caseCost":28.0,"unitCost":2.33,"margin":0.45,"retailPrice":3.75,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":13,"category":"Beverage","company":"Electrolit","name":"Uva","size":"625","caseQty":12,"caseCost":28.0,"unitCost":2.33,"margin":0.45,"retailPrice":3.75,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":14,"category":"Beverage","company":"Electrolit","name":"Coco","size":"625","caseQty":12,"caseCost":28.0,"unitCost":2.33,"margin":0.45,"retailPrice":3.75,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":15,"category":"Beverage","company":"Electrolit","name":"Naranja - Mandrina","size":"625","caseQty":12,"caseCost":28.0,"unitCost":2.33,"margin":0.45,"retailPrice":3.75,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":16,"category":"Beverage","company":"Electrolit","name":"Manzana","size":"625","caseQty":12,"caseCost":28.0,"unitCost":2.33,"margin":0.45,"retailPrice":3.75,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":17,"category":"Beverage","company":"Electrolit","name":"Horchata","size":"625","caseQty":12,"caseCost":28.0,"unitCost":2.33,"margin":0.45,"retailPrice":3.75,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":18,"category":"Beverage","company":"Electrolit","name":"Pina","size":"625","caseQty":12,"caseCost":28.0,"unitCost":2.33,"margin":0.45,"retailPrice":3.75,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":19,"category":"Confectionary","company":"De La Rosa","name":"Chocolate Bocadin","size":"(50)525","caseQty":12,"caseCost":97.0,"unitCost":8.08,"margin":0.4,"retailPrice":11.92,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":20,"category":"Confectionary","company":"De La Rosa","name":"Carlos V Galleta","size":"(15)225g","caseQty":8,"caseCost":52.0,"unitCost":6.5,"margin":0.4,"retailPrice":9.59,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":21,"category":"Confectionary","company":"De La Rosa","name":"Coconugs De La Rosa","size":"(12)360","caseQty":24,"caseCost":133.0,"unitCost":5.54,"margin":0.4,"retailPrice":8.17,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":22,"category":"Confectionary","company":"Sanborns","name":"Chocolate Manicero","size":"(12)456","caseQty":12,"caseCost":117.0,"unitCost":9.75,"margin":0.4,"retailPrice":14.38,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":23,"category":"Confectionary","company":"De La Rosa","name":"Nugs De La Rosa","size":"(12)336","caseQty":24,"caseCost":126.0,"unitCost":5.25,"margin":0.4,"retailPrice":7.74,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":24,"category":"Confectionary","company":"Nutresa","name":"Muibon Avellana","size":"(15)330","caseQty":24,"caseCost":155.0,"unitCost":6.46,"margin":0.4,"retailPrice":9.53,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":25,"category":"Confectionary","company":"De La Rosa","name":"Chocolate Winky","size":"(12) 300","caseQty":24,"caseCost":122.0,"unitCost":5.08,"margin":0.4,"retailPrice":7.5,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":26,"category":"Confectionary","company":"Marinela","name":"Gansitos Mini Marinella Caja","size":"(24)576","caseQty":10,"caseCost":170.0,"unitCost":17.0,"margin":0.4,"retailPrice":25.07,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":27,"category":"Confectionary","company":"De La Rosa","name":"Mazapan Cubierto De Chocolate","size":"(16)400","caseQty":24,"caseCost":157.0,"unitCost":6.54,"margin":0.4,"retailPrice":9.65,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":28,"category":"Confectionary","company":"De La Rosa","name":"Mazapan Regular","size":"(30)540","caseQty":20,"caseCost":200.0,"unitCost":10.0,"margin":0.4,"retailPrice":14.75,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":29,"category":"HABA","company":"","name":"Detergente Ariel","size":"2000","caseQty":9,"caseCost":105.0,"unitCost":11.67,"margin":0.35,"retailPrice":15.88,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":30,"category":"HABA","company":"","name":"Detergent Roma","size":"2000","caseQty":10,"caseCost":99.0,"unitCost":9.9,"margin":0.35,"retailPrice":13.48,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":31,"category":"HABA","company":"","name":"Detergent Ace","size":"2000","caseQty":9,"caseCost":100.0,"unitCost":11.11,"margin":0.35,"retailPrice":15.13,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":32,"category":"HABA","company":"Fabuloso","name":"Naranja","size":"1000","caseQty":12,"caseCost":41.0,"unitCost":3.42,"margin":0.35,"retailPrice":4.65,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":33,"category":"HABA","company":"Fabuloso","name":"Lanavda","size":"1000","caseQty":12,"caseCost":41.0,"unitCost":3.42,"margin":0.35,"retailPrice":4.65,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":34,"category":"HABA","company":"Fabuloso","name":"Complete","size":"1000","caseQty":12,"caseCost":41.0,"unitCost":3.42,"margin":0.35,"retailPrice":4.65,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":35,"category":"HABA","company":"Pinol","name":"Original","size":"828","caseQty":15,"caseCost":41.0,"unitCost":2.73,"margin":0.35,"retailPrice":3.72,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":36,"category":"Mayonnaise","company":"McComrick","name":"McCormick Mayonesa Con Limon","size":"725","caseQty":12,"caseCost":119.0,"unitCost":9.92,"margin":0.4,"retailPrice":16.53,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":37,"category":"Mayonnaise","company":"McComrick","name":"McCormick Mayonesa Chile","size":"400","caseQty":12,"caseCost":70.0,"unitCost":5.83,"margin":0.4,"retailPrice":9.72,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":38,"category":"Canned","company":"La Morena","name":"Chile Chiptole","size":"210","caseQty":24,"caseCost":101.0,"unitCost":4.21,"margin":0.4,"retailPrice":7.01,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":39,"category":"Canned","company":"La Morena","name":"Chile Chiptole","size":"220","caseQty":24,"caseCost":80.0,"unitCost":3.33,"margin":0.4,"retailPrice":5.56,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":40,"category":"Canned","company":"La Costena","name":"Chile Nachos Jalapeno","size":"380","caseQty":24,"caseCost":75.0,"unitCost":3.12,"margin":0.4,"retailPrice":5.21,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":41,"category":"Canned","company":"La Costena","name":"Chile Jalapeno Enteros","size":"380","caseQty":24,"caseCost":61.0,"unitCost":2.54,"margin":0.4,"retailPrice":4.24,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":42,"category":"Canned","company":"La Morena","name":"Chile Relleno De Picadilli","size":"350","caseQty":12,"caseCost":76.0,"unitCost":6.33,"margin":0.4,"retailPrice":10.56,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":43,"category":"Canned","company":"La Morena","name":"Chile Relleno De Queso","size":"350","caseQty":12,"caseCost":76.0,"unitCost":6.33,"margin":0.4,"retailPrice":10.56,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":44,"category":"Canned","company":"La Costena","name":"Chile Serrano","size":"380","caseQty":24,"caseCost":79.0,"unitCost":3.29,"margin":0.4,"retailPrice":5.49,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":45,"category":"Canned","company":"La Costena","name":"Frijoles Bayos Enteros","size":"560","caseQty":12,"caseCost":22.0,"unitCost":1.83,"margin":0.4,"retailPrice":3.06,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":46,"category":"Canned","company":"La Costena","name":"Frijoles Negros Enteros","size":"560","caseQty":12,"caseCost":22.0,"unitCost":1.83,"margin":0.4,"retailPrice":3.06,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":47,"category":"Canned","company":"La Costena","name":"Frijoles Bayos Refritos","size":"580","caseQty":12,"caseCost":25.0,"unitCost":2.08,"margin":0.4,"retailPrice":3.47,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":48,"category":"Canned","company":"La Costena","name":"Frijoles Negros Refritos","size":"589","caseQty":12,"caseCost":25.0,"unitCost":2.08,"margin":0.4,"retailPrice":3.47,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":49,"category":"Salsa","company":"Herdez","name":"Salsa Casera","size":"453","caseQty":12,"caseCost":46.0,"unitCost":3.83,"margin":0.4,"retailPrice":6.39,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":50,"category":"Salsa","company":"Herdez","name":"Salsa Verde","size":"453","caseQty":12,"caseCost":46.0,"unitCost":3.83,"margin":0.4,"retailPrice":6.39,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":51,"category":"Salsa","company":"Herdez","name":"Salsa Chiptole","size":"453","caseQty":12,"caseCost":46.0,"unitCost":3.83,"margin":0.4,"retailPrice":6.39,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":52,"category":"Salsa","company":"Herdez","name":"Salsa Ranchera","size":"453","caseQty":12,"caseCost":46.0,"unitCost":3.83,"margin":0.4,"retailPrice":6.39,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":53,"category":"Salsa","company":"Herdez","name":"Salsa Taquera","size":"453","caseQty":12,"caseCost":46.0,"unitCost":3.83,"margin":0.4,"retailPrice":6.39,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":54,"category":"Salsa","company":"Herdez","name":"Salsa Con Habanero","size":"453","caseQty":12,"caseCost":46.0,"unitCost":3.83,"margin":0.4,"retailPrice":6.39,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":55,"category":"Salsa","company":"Herdez","name":"Salsa Guacamole","size":"445","caseQty":12,"caseCost":60.0,"unitCost":5.0,"margin":0.4,"retailPrice":8.33,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":56,"category":"Salsa","company":"Herdez","name":"Salsa","size":"240","caseQty":12,"caseCost":29.0,"unitCost":2.42,"margin":0.4,"retailPrice":4.03,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":57,"category":"Salsa","company":"Herdez","name":"salsa","size":"240","caseQty":12,"caseCost":29.0,"unitCost":2.42,"margin":0.4,"retailPrice":4.03,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":58,"category":"Sauce","company":"La Costena","name":"Salsa Roja Para Enchilada","size":"420","caseQty":12,"caseCost":33.0,"unitCost":2.75,"margin":0.4,"retailPrice":4.58,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":59,"category":"Sauce","company":"La Costena","name":"Salsa Verde Para Enchilada","size":"420","caseQty":12,"caseCost":33.0,"unitCost":2.75,"margin":0.4,"retailPrice":4.58,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":60,"category":"Sauce","company":"Chile Colarado","name":"Don Bosco","size":"350","caseQty":36,"caseCost":53.0,"unitCost":1.47,"margin":0.4,"retailPrice":2.45,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":61,"category":"Sauce","company":"Valentia","name":"Salsa Picante","size":"1000","caseQty":12,"caseCost":48.0,"unitCost":4.0,"margin":0.4,"retailPrice":6.67,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":62,"category":"Sauce","company":"Knorr","name":"Cadillo De Tomate Rojo","size":"500","caseQty":24,"caseCost":81.0,"unitCost":3.38,"margin":0.4,"retailPrice":5.62,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":63,"category":"Sauce","company":"Chamoy","name":"Chamoy","size":"1000","caseQty":12,"caseCost":43.0,"unitCost":3.58,"margin":0.4,"retailPrice":5.97,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":64,"category":"Soup","company":"Knorr","name":"Sopa Coditos","size":"95","caseQty":12,"caseCost":23.0,"unitCost":1.92,"margin":0.4,"retailPrice":3.19,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":65,"category":"Soup","company":"Knorr","name":"Sopa Estrellas","size":"95","caseQty":12,"caseCost":23.0,"unitCost":1.92,"margin":0.4,"retailPrice":3.19,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":66,"category":"Soup","company":"Knorr","name":"Sopa Fideos","size":"95","caseQty":12,"caseCost":23.0,"unitCost":1.92,"margin":0.4,"retailPrice":3.19,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":67,"category":"Soup","company":"Knorr","name":"Sopa Fideos Con Pollo","size":"95","caseQty":12,"caseCost":23.0,"unitCost":1.92,"margin":0.4,"retailPrice":3.19,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":68,"category":"Soup","company":"Knorr","name":"Sopa Letras","size":"95","caseQty":12,"caseCost":23.0,"unitCost":1.92,"margin":0.4,"retailPrice":3.19,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":69,"category":"Misc","company":"Del Norte","name":"Vanilla","size":"1000","caseQty":12,"caseCost":57.0,"unitCost":4.75,"margin":0.4,"retailPrice":7.92,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":70,"category":"Flour","company":"Maseca","name":"Harina Amarillo","size":"1000","caseQty":10,"caseCost":28.0,"unitCost":2.8,"margin":0.4,"retailPrice":4.67,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":71,"category":"Flour","company":"Maseca","name":"Harina Tamal","size":"1000","caseQty":10,"caseCost":28.0,"unitCost":2.8,"margin":0.4,"retailPrice":4.67,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":72,"category":"Hot Chocolate","company":"Nestle","name":"Abuelita Caliente","size":"270","caseQty":24,"caseCost":115.0,"unitCost":4.79,"margin":0.4,"retailPrice":7.99,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":73,"category":"Chips","company":"Barcel","name":"Takis Original","size":"200","caseQty":20,"caseCost":80.0,"unitCost":4.0,"margin":0.4,"retailPrice":5.9,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":74,"category":"Chips","company":"Barcel","name":"Jalapeno","size":"170","caseQty":11,"caseCost":63.0,"unitCost":5.73,"margin":0.4,"retailPrice":8.45,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":75,"category":"Chips","company":"Sabritas","name":"Cheetos Flamin Hot","size":"145","caseQty":14,"caseCost":58.0,"unitCost":4.14,"margin":0.4,"retailPrice":6.11,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":76,"category":"Chips","company":"Sabritas","name":"Cheetos Bolitas","size":"110","caseQty":17,"caseCost":70.0,"unitCost":4.12,"margin":0.4,"retailPrice":6.07,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":77,"category":"Chips","company":"Sabritas","name":"Cheetos Torciditos","size":"240","caseQty":12,"caseCost":72.0,"unitCost":6.0,"margin":0.4,"retailPrice":8.85,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":78,"category":"Chips","company":"Sabritas","name":"Chicharron de Cerdo","size":"105","caseQty":9,"caseCost":54.0,"unitCost":6.0,"margin":0.4,"retailPrice":8.85,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":79,"category":"Chips","company":"Sabritas","name":"Churrumais","size":"185","caseQty":15,"caseCost":62.0,"unitCost":4.13,"margin":0.4,"retailPrice":6.1,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":80,"category":"Chips","company":"Sabritas","name":"Churrumais Flamas","size":"185","caseQty":15,"caseCost":62.0,"unitCost":4.13,"margin":0.4,"retailPrice":6.1,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":81,"category":"Chips","company":"Sabritas","name":"Crujitos","size":"120","caseQty":17,"caseCost":70.0,"unitCost":4.12,"margin":0.4,"retailPrice":6.07,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":82,"category":"Chips","company":"Sabritas","name":"Doritos Nacho","size":"146","caseQty":15,"caseCost":62.0,"unitCost":4.13,"margin":0.4,"retailPrice":6.1,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":83,"category":"Chips","company":"Sabritas","name":"Doritos Nacho","size":"223","caseQty":10,"caseCost":60.0,"unitCost":6.0,"margin":0.4,"retailPrice":8.85,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":84,"category":"Chips","company":"Sabritas","name":"Doritos Pizzerola","size":"340","caseQty":8,"caseCost":59.0,"unitCost":7.38,"margin":0.4,"retailPrice":10.88,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":85,"category":"Chips","company":"Sabritas","name":"Paketaxo Botanero","size":"255","caseQty":8,"caseCost":48.0,"unitCost":6.0,"margin":0.4,"retailPrice":8.85,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":86,"category":"Chips","company":"Sabritas","name":"Paketaxo Flaming Hot","size":"215","caseQty":9,"caseCost":52.0,"unitCost":5.78,"margin":0.4,"retailPrice":8.52,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":87,"category":"Chips","company":"Sabritas","name":"Paketaxo Quexo","size":"208","caseQty":9,"caseCost":54.0,"unitCost":6.0,"margin":0.4,"retailPrice":8.85,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":88,"category":"Chips","company":"Sabritas","name":"Paketaxo Mezcladito","size":"170","caseQty":10,"caseCost":41.0,"unitCost":4.1,"margin":0.4,"retailPrice":6.05,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":89,"category":"Chips","company":"Sabritas","name":"Fritos Con Sal","size":"170","caseQty":13,"caseCost":54.0,"unitCost":4.15,"margin":0.4,"retailPrice":6.13,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":90,"category":"Chips","company":"Sabritas","name":"Fritos Chili","size":"170","caseQty":13,"caseCost":54.0,"unitCost":4.15,"margin":0.4,"retailPrice":6.13,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":91,"category":"Chips","company":"Sabritas","name":"Ruffles Con Queso","size":"185","caseQty":10,"caseCost":60.0,"unitCost":6.0,"margin":0.4,"retailPrice":8.85,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":92,"category":"Chips","company":"Sabritas","name":"Quesabritas","size":"160","caseQty":10,"caseCost":60.0,"unitCost":6.0,"margin":0.4,"retailPrice":8.85,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":93,"category":"Chips","company":"Sabritas","name":"Rancheritos","size":"225","caseQty":10,"caseCost":60.0,"unitCost":6.0,"margin":0.4,"retailPrice":8.85,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":94,"category":"Chips","company":"Sabritas","name":"Adobadas","size":"160","caseQty":10,"caseCost":60.0,"unitCost":6.0,"margin":0.4,"retailPrice":8.85,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":95,"category":"Chips","company":"Sabritas","name":"Limon","size":"160","caseQty":10,"caseCost":60.0,"unitCost":6.0,"margin":0.4,"retailPrice":8.85,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":96,"category":"Chips","company":"Sabritas","name":"Crema Y Especias","size":"160","caseQty":10,"caseCost":60.0,"unitCost":6.0,"margin":0.4,"retailPrice":8.85,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":97,"category":"Chips","company":"Sabritas","name":"Crujiente Jalapeno","size":"160","caseQty":10,"caseCost":60.0,"unitCost":6.0,"margin":0.4,"retailPrice":8.85,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":98,"category":"Chips","company":"Sabritas","name":"Tostitos Flamin Hot","size":"175","caseQty":14,"caseCost":58.0,"unitCost":4.14,"margin":0.4,"retailPrice":6.11,"stockCases":0,"stockUnits":0,"reorderLimit":2},{"id":99,"category":"Chips","company":"Sabritas","name":"Tostitos Salsa Verde","size":"175","caseQty":14,"caseCost":58.0,"unitCost":4.14,"margin":0.4,"retailPrice":6.11,"stockCases":0,"stockUnits":0,"reorderLimit":2}];
+
+const STORAGE_KEY = 'tienda_products_v1';
+const HISTORY_KEY = 'tienda_history_v1';
+
+function loadData(){
+  try{
+    const s = localStorage.getItem(STORAGE_KEY);
+    return s ? JSON.parse(s) : SEED.map(p=>({...p}));
+  }catch(e){return SEED.map(p=>({...p}));}
+}
+function saveData(d){localStorage.setItem(STORAGE_KEY,JSON.stringify(d));}
+function loadHistory(){try{return JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]');}catch(e){return[];}}
+function saveHistory(h){localStorage.setItem(HISTORY_KEY,JSON.stringify(h));}
+
+let products = loadData();
+let history  = loadHistory();
+
+const CAT_COLORS = {
+  Beverage:'#d4edda;color:#1a7a3f',Chips:'#ffeeba;color:#856404',
+  Confectionary:'#f8d7da;color:#721c24',HABA:'#d1ecf1;color:#0c5460',
+  Salsa:'#fff3cd;color:#856404',Sauce:'#fde8d8;color:#7d3c0d',
+  Soup:'#e2e3f3;color:#383d8c',Canned:'#e8f4fd;color:#0b5394',
+  Mayonnaise:'#fdf2e9;color:#784212',Flour:'#f9f9f9;color:#444',
+  Misc:'#f0f4f8;color:#2d4059','Hot Chocolate':'#f5e6e8;color:#7b2d2d'
+};
+function catStyle(cat){return CAT_COLORS[cat]||'#f0f0f0;color:#333';}
+
+function stockStatus(p){
+  const cases = p.stockCases||0;
+  if(cases===0) return 'out';
+  if(cases<=p.reorderLimit) return 'low';
+  return 'ok';
+}
+function statusBadge(p){
+  const s=stockStatus(p), cases=p.stockCases||0;
+  if(s==='out') return `<span class="stock-badge badge-out">Out</span>`;
+  if(s==='low') return `<span class="stock-badge badge-low">${cases} cs — Low</span>`;
+  return `<span class="stock-badge badge-ok">${cases} cs</span>`;
+}
+
+// ── TOAST ─────────────────────────────────────────────────────────────────
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+// ── NAVIGATION ────────────────────────────────────────────────────────────
+function nav(screen){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('screen-'+screen).classList.add('active');
+  document.getElementById('navbtn-'+screen).classList.add('active');
+  if(screen==='dash') renderDash();
+  if(screen==='inventory') renderInventory();
+  if(screen==='receive') renderReceive();
+  if(screen==='po') renderPO();
+  if(screen==='report') renderReport();
+}
+
+// ── MODAL ─────────────────────────────────────────────────────────────────
+function openModal(id, title, html){
+  document.getElementById('modal-title').textContent=title;
+  document.getElementById('modal-body').innerHTML=html;
+  document.getElementById('overlay-product').classList.add('open');
+}
+function closeModal(){document.getElementById('overlay-product').classList.remove('open');}
+document.getElementById('overlay-product').addEventListener('click',function(e){
+  if(e.target===this) closeModal();
+});
+
+// ── DASHBOARD ─────────────────────────────────────────────────────────────
+function renderDash(){
+  const out = products.filter(p=>stockStatus(p)==='out').length;
+  const low = products.filter(p=>stockStatus(p)==='low').length;
+  const ok  = products.filter(p=>stockStatus(p)==='ok').length;
+  const totalVal = products.reduce((a,p)=>a+(p.stockCases||0)*p.caseCost,0);
+
+  const cats = [...new Set(products.map(p=>p.category))].sort();
+  const catCounts = cats.map(c=>({cat:c,count:products.filter(p=>p.category===c&&(p.stockCases||0)>0).length}));
+  const maxC = Math.max(...catCounts.map(c=>c.count),1);
+  const barsHTML = catCounts.slice(0,8).map(c=>`
+    <div class="bar-col">
+      <div class="bar" style="height:${Math.max(4,Math.round(c.count/maxC*46))}px;background:var(--green)"></div>
+      <div class="bar-lbl">${c.cat.length>5?c.cat.substring(0,5)+'…':c.cat}</div>
+    </div>`).join('');
+
+  const reorderList = products.filter(p=>stockStatus(p)!=='ok').slice(0,5)
+    .map(p=>`<div class="report-row">
+      <span class="report-label">${p.name} <small style="color:var(--text3)">${p.size}</small></span>
+      <span class="report-val" style="color:${stockStatus(p)==='out'?'var(--red)':'var(--amber)'}">
+        ${p.stockCases||0} / ${p.reorderLimit} cs
+      </span></div>`).join('') || '<div class="empty">All products stocked!</div>';
+
+  document.getElementById('screen-dash').innerHTML = `
+    <div style="margin-bottom:10px">
+      <div style="font-size:12px;color:var(--text3);margin-bottom:2px">${new Date().toLocaleDateString('en-CA',{weekday:'long',month:'short',day:'numeric'})}</div>
+      <div style="font-size:18px;font-weight:600">Stock Overview</div>
+    </div>
+    <div class="status-bar">
+      <div class="status-item out"><span>Out</span><b>${out}</b></div>
+      <div class="status-item low"><span>Low</span><b>${low}</b></div>
+      <div class="status-item ok"><span>OK</span><b>${ok}</b></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="stat-label">Total SKUs</div><div class="stat-val">${products.length}</div></div>
+      <div class="stat"><div class="stat-label">Inventory Value</div><div class="stat-val" style="font-size:18px">$${totalVal.toFixed(0)}</div></div>
+    </div>
+    <div class="card">
+      <div class="sec-hdr"><h3>Stock by category</h3></div>
+      <div class="mini-chart">${barsHTML}</div>
+    </div>
+    <div class="card">
+      <div class="sec-hdr"><h3>Needs attention</h3><a onclick="nav('inventory')">See all</a></div>
+      ${reorderList}
+    </div>`;
+}
+
+// ── INVENTORY ─────────────────────────────────────────────────────────────
+let invFilter='All', invSearch='', invSort='name';
+
+function renderInventory(){
+  const cats=['All',...new Set(products.map(p=>p.category))].sort((a,b)=>a==='All'?-1:a.localeCompare(b));
+  const pillsHTML = cats.map(c=>`<button class="pill ${invFilter===c?'active':''}" onclick="setInvFilter('${c}')">${c}</button>`).join('');
+
+  let list = products.filter(p=>{
+    if(invFilter!=='All'&&p.category!==invFilter) return false;
+    if(invSearch){
+      const q=invSearch.toLowerCase();
+      return p.name.toLowerCase().includes(q)||(p.company||'').toLowerCase().includes(q)||(p.size||'').toLowerCase().includes(q);
+    }
+    return true;
+  });
+
+  const rowsHTML = list.length ? list.map(p=>{
+    const cs=catStyle(p.category);
+    const [bg,fg]=cs.split(';');
+    return `<div class="prod-row" onclick="openProduct(${p.id})">
+      <div class="prod-row-top">
+        <span class="prod-name">${p.name}${p.size?' <span style="font-weight:400;color:var(--text3);font-size:12px">'+p.size+'</span>':''}</span>
+        <span class="prod-cat-badge" style="background:${bg};${fg}">${p.category}</span>
+      </div>
+      <div class="prod-row-bot">
+        <span class="prod-detail">${p.company||'—'} &nbsp;·&nbsp; $${p.retailPrice.toFixed(2)}/unit</span>
+        ${statusBadge(p)}
+      </div>
+    </div>`;
+  }).join('') : '<div class="empty">No products found</div>';
+
+  document.getElementById('screen-inventory').innerHTML = `
+    <div class="search-wrap">
+      <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input type="search" placeholder="Search products, brands…" value="${invSearch}" oninput="setInvSearch(this.value)" autocomplete="off">
+    </div>
+    <div class="pills">${pillsHTML}</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <span style="font-size:12px;color:var(--text3)">${list.length} products</span>
+      <button onclick="openAddProduct()" style="background:var(--green);color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer">+ Add product</button>
+    </div>
+    <div class="prod-list">${rowsHTML}</div>`;
+}
+
+function setInvFilter(f){invFilter=f;renderInventory();}
+function setInvSearch(v){invSearch=v;renderInventory();}
+
+// ── PRODUCT MODAL ─────────────────────────────────────────────────────────
+function openProduct(id){
+  const p=products.find(x=>x.id===id);
+  if(!p) return;
+  const cats=[...new Set(products.map(x=>x.category))].sort();
+  openModal(id, p.name, `
+    <div style="display:flex;gap:8px;margin-bottom:14px">
+      ${statusBadge(p)}
+      <span style="font-size:12px;color:var(--text3);padding-top:3px">${p.category} · ${p.company||'No brand'}</span>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:14px">
+      <div class="stat"><div class="stat-label">Cases in stock</div><div class="stat-val">${p.stockCases||0}</div></div>
+      <div class="stat"><div class="stat-label">Units in stock</div><div class="stat-val">${p.stockUnits||0}</div></div>
+      <div class="stat"><div class="stat-label">Case cost</div><div class="stat-val" style="font-size:18px">$${p.caseCost.toFixed(2)}</div></div>
+      <div class="stat"><div class="stat-label">Retail price</div><div class="stat-val" style="font-size:18px">$${p.retailPrice.toFixed(2)}</div></div>
+    </div>
+    <h3 style="font-size:13px;font-weight:600;color:var(--text2);margin-bottom:10px">Edit Stock</h3>
+    <div class="form-row">
+      <div class="form-group"><label>Cases in stock</label><input type="number" id="edit-cases" value="${p.stockCases||0}" min="0"></div>
+      <div class="form-group"><label>Units in stock</label><input type="number" id="edit-units" value="${p.stockUnits||0}" min="0"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Reorder limit (cases)</label><input type="number" id="edit-reorder" value="${p.reorderLimit||2}" min="0"></div>
+      <div class="form-group"><label>Case qty (units/case)</label><input type="number" id="edit-caseqty" value="${p.caseQty||1}" min="1"></div>
+    </div>
+    <h3 style="font-size:13px;font-weight:600;color:var(--text2);margin:12px 0 10px">Edit Pricing</h3>
+    <div class="form-row">
+      <div class="form-group"><label>Case cost (w/tax)</label><input type="number" id="edit-casecost" value="${p.caseCost}" step="0.01" min="0"></div>
+      <div class="form-group"><label>Retail price/unit</label><input type="number" id="edit-retail" value="${p.retailPrice}" step="0.01" min="0"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Margin %</label><input type="number" id="edit-margin" value="${Math.round(p.margin*100)}" min="0" max="100"></div>
+      <div class="form-group"><label>Size (mL/g)</label><input type="text" id="edit-size" value="${p.size||''}"></div>
+    </div>
+    <div class="form-group"><label>Product name</label><input type="text" id="edit-name" value="${p.name}"></div>
+    <div class="form-row">
+      <div class="form-group"><label>Brand / company</label><input type="text" id="edit-company" value="${p.company||''}"></div>
+      <div class="form-group"><label>Category</label><select id="edit-cat">${cats.map(c=>`<option ${c===p.category?'selected':''}>${c}</option>`).join('')}</select></div>
+    </div>
+    <button class="btn btn-primary" onclick="saveProduct(${id})">Save changes</button>
+    <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+  `);
+}
+
+function saveProduct(id){
+  const p=products.find(x=>x.id===id);
+  if(!p) return;
+  p.stockCases = parseInt(document.getElementById('edit-cases').value)||0;
+  p.stockUnits = parseInt(document.getElementById('edit-units').value)||0;
+  p.reorderLimit= parseInt(document.getElementById('edit-reorder').value)||2;
+  p.caseQty    = parseInt(document.getElementById('edit-caseqty').value)||1;
+  p.caseCost   = parseFloat(document.getElementById('edit-casecost').value)||0;
+  p.retailPrice= parseFloat(document.getElementById('edit-retail').value)||0;
+  p.margin     = (parseInt(document.getElementById('edit-margin').value)||40)/100;
+  p.size       = document.getElementById('edit-size').value;
+  p.name       = document.getElementById('edit-name').value;
+  p.company    = document.getElementById('edit-company').value;
+  p.category   = document.getElementById('edit-cat').value;
+  p.unitCost   = p.caseQty>0 ? parseFloat((p.caseCost/p.caseQty).toFixed(2)) : 0;
+  saveData(products);
+  closeModal();
+  toast('Product updated');
+  renderInventory();
+}
+
+// ── ADD PRODUCT ────────────────────────────────────────────────────────────
+function openAddProduct(){
+  const cats=[...new Set(products.map(x=>x.category))].sort();
+  openModal(null,'Add new product',`
+    <div class="form-group"><label>Product name</label><input type="text" id="new-name" placeholder="e.g. Takis Fuego"></div>
+    <div class="form-row">
+      <div class="form-group"><label>Brand / company</label><input type="text" id="new-company" placeholder="Barcel"></div>
+      <div class="form-group"><label>Category</label><select id="new-cat">${cats.map(c=>`<option>${c}</option>`).join('')}<option>Other</option></select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Size (mL/g)</label><input type="text" id="new-size"></div>
+      <div class="form-group"><label>Units per case</label><input type="number" id="new-caseqty" value="12" min="1"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Case cost (w/tax)</label><input type="number" id="new-casecost" step="0.01" value="0"></div>
+      <div class="form-group"><label>Margin %</label><input type="number" id="new-margin" value="40"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Cases in stock</label><input type="number" id="new-cases" value="0"></div>
+      <div class="form-group"><label>Reorder limit</label><input type="number" id="new-reorder" value="2"></div>
+    </div>
+    <button class="btn btn-primary" onclick="addProduct()">Add product</button>
+    <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+  `);
+}
+
+function addProduct(){
+  const name=document.getElementById('new-name').value.trim();
+  if(!name){alert('Product name required');return;}
+  const caseQty=parseInt(document.getElementById('new-caseqty').value)||1;
+  const caseCost=parseFloat(document.getElementById('new-casecost').value)||0;
+  const margin=(parseInt(document.getElementById('new-margin').value)||40)/100;
+  const unitCost=caseQty>0?parseFloat((caseCost/caseQty).toFixed(2)):0;
+  const retailPrice=margin<1?parseFloat((unitCost/(1-margin)).toFixed(2)):0;
+  const newId=Math.max(0,...products.map(p=>p.id))+1;
+  products.push({
+    id:newId, category:document.getElementById('new-cat').value,
+    company:document.getElementById('new-company').value,
+    name, size:document.getElementById('new-size').value,
+    caseQty, caseCost, unitCost, margin, retailPrice,
+    stockCases:parseInt(document.getElementById('new-cases').value)||0,
+    stockUnits:0,
+    reorderLimit:parseInt(document.getElementById('new-reorder').value)||2,
+  });
+  saveData(products);
+  closeModal();
+  toast('Product added');
+  renderInventory();
+}
+
+// ── RECEIVING ─────────────────────────────────────────────────────────────
+let recvItems={};
+let recvSearch='';
+
+function renderReceive(){
+  const screen=document.getElementById('screen-receive');
+  let filtered=products.filter(p=>{
+    if(!recvSearch) return true;
+    const q=recvSearch.toLowerCase();
+    return p.name.toLowerCase().includes(q)||(p.company||'').toLowerCase().includes(q)||(p.category||'').toLowerCase().includes(q);
+  });
+  const totalCases=Object.values(recvItems).reduce((a,b)=>a+(b||0),0);
+  const totalCost=Object.entries(recvItems).reduce((a,[id,qty])=>{
+    const p=products.find(x=>x.id==id);
+    return a+(p&&qty?(qty*p.caseCost):0);
+  },0);
+
+  const itemsHTML = filtered.map(p=>`
+    <div class="recv-item">
+      <div class="recv-name">
+        ${p.name}
+        <small>${p.company||''} · ${p.size||''} · ${p.caseQty} units/case</small>
+      </div>
+      <div class="recv-qty">
+        <button class="qty-btn" onclick="recvAdj(${p.id},-1)">−</button>
+        <input class="qty-input" type="number" value="${recvItems[p.id]||0}" min="0"
+          onchange="recvSet(${p.id},this.value)" id="recv-${p.id}">
+        <button class="qty-btn" onclick="recvAdj(${p.id},1)">+</button>
+      </div>
+    </div>`).join('');
+
+  screen.innerHTML=`
+    <div class="recv-header">
+      <div style="font-size:16px;font-weight:600">Receive Delivery</div>
+      <p>Enter how many cases arrived per product, then tap Confirm</p>
+    </div>
+    <div class="recv-summary">
+      <div class="recv-sum-item"><span>Items</span><b>${totalCases}</b></div>
+      <div class="recv-sum-item"><span>Est. Cost</span><b>$${totalCost.toFixed(0)}</b></div>
+    </div>
+    <div class="search-wrap" style="margin-bottom:10px">
+      <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input type="search" placeholder="Filter products…" value="${recvSearch}" oninput="setRecvSearch(this.value)" autocomplete="off">
+    </div>
+    <div class="card" style="padding:8px 14px;margin-bottom:10px">${itemsHTML}</div>
+    <button class="btn btn-primary" onclick="confirmReceiving()" ${totalCases===0?'disabled style="opacity:.5"':''}>
+      Confirm receiving (${totalCases} cases)
+    </button>
+    <button class="btn btn-secondary" onclick="clearReceiving()">Clear all</button>`;
+}
+
+function recvAdj(id,delta){
+  const cur=recvItems[id]||0;
+  recvItems[id]=Math.max(0,cur+delta);
+  const inp=document.getElementById('recv-'+id);
+  if(inp) inp.value=recvItems[id];
+  refreshRecvSummary();
+}
+function recvSet(id,val){
+  recvItems[id]=Math.max(0,parseInt(val)||0);
+  refreshRecvSummary();
+}
+function setRecvSearch(v){recvSearch=v;renderReceive();}
+function refreshRecvSummary(){
+  const totalCases=Object.values(recvItems).reduce((a,b)=>a+(b||0),0);
+  const totalCost=Object.entries(recvItems).reduce((a,[id,qty])=>{
+    const p=products.find(x=>x.id==id);
+    return a+(p&&qty?(qty*p.caseCost):0);
+  },0);
+  const items=document.querySelectorAll('.recv-sum-item b');
+  if(items[0]) items[0].textContent=totalCases;
+  if(items[1]) items[1].textContent='$'+totalCost.toFixed(0);
+  const btn=document.querySelector('#screen-receive .btn-primary');
+  if(btn){btn.textContent=`Confirm receiving (${totalCases} cases)`;btn.disabled=totalCases===0;btn.style.opacity=totalCases===0?'.5':'1';}
+}
+function confirmReceiving(){
+  const entries=Object.entries(recvItems).filter(([,v])=>v>0);
+  if(!entries.length) return;
+  const date=new Date().toLocaleDateString('en-CA');
+  entries.forEach(([id,qty])=>{
+    const p=products.find(x=>x.id==id);
+    if(p){
+      p.stockCases=(p.stockCases||0)+qty;
+      history.push({date,name:p.name,company:p.company,size:p.size,cases:qty,cost:qty*p.caseCost});
+    }
+  });
+  saveData(products);
+  saveHistory(history);
+  const n=entries.length;
+  recvItems={};
+  toast(`Received ${n} products`);
+  renderReceive();
+}
+function clearReceiving(){recvItems={};renderReceive();}
+
+// ── REPORTS ───────────────────────────────────────────────────────────────
+function renderReport(){
+  const out=products.filter(p=>stockStatus(p)==='out');
+  const low=products.filter(p=>stockStatus(p)==='low');
+  const totalVal=products.reduce((a,p)=>a+(p.stockCases||0)*p.caseCost,0);
+  const totalSkus=products.length;
+  const cats=[...new Set(products.map(p=>p.category))].sort();
+  const catStats=cats.map(c=>{
+    const ps=products.filter(p=>p.category===c);
+    const val=ps.reduce((a,p)=>a+(p.stockCases||0)*p.caseCost,0);
+    return{cat:c,count:ps.length,val};
+  }).sort((a,b)=>b.val-a.val);
+
+  const recentHistory=history.slice(-10).reverse()
+    .map(h=>`<div class="report-row">
+      <span class="report-label"><b style="font-weight:500">${h.name}</b><br><small>${h.date} · ${h.cases} cs</small></span>
+      <span class="report-val">$${h.cost.toFixed(2)}</span>
+    </div>`).join('') || '<div class="empty" style="padding:20px">No deliveries recorded yet</div>';
+
+  document.getElementById('screen-report').innerHTML=`
+    <div style="font-size:16px;font-weight:600;margin-bottom:12px">Reports</div>
+    <div class="stats">
+      <div class="stat"><div class="stat-label">Total SKUs</div><div class="stat-val">${totalSkus}</div></div>
+      <div class="stat"><div class="stat-label">Inventory value</div><div class="stat-val" style="font-size:17px">$${totalVal.toFixed(0)}</div></div>
+      <div class="stat warn"><div class="stat-label">Out of stock</div><div class="stat-val">${out.length}</div></div>
+      <div class="stat"><div class="stat-label">Need reorder</div><div class="stat-val" style="color:var(--amber)">${low.length}</div></div>
+    </div>
+    <div class="card">
+      <div class="sec-hdr"><h3>Value by category</h3></div>
+      ${catStats.map(c=>`
+        <div class="report-row">
+          <span class="report-label">${c.cat} <small style="color:var(--text3)">(${c.count})</small></span>
+          <span class="report-val">$${c.val.toFixed(0)}</span>
+        </div>`).join('')}
+    </div>
+    <div class="card">
+      <div class="sec-hdr"><h3>Recent deliveries</h3></div>
+      ${recentHistory}
+    </div>
+    <div class="card">
+      <div class="sec-hdr"><h3>Reorder list</h3></div>
+      ${[...out,...low].length===0?'<div class="empty" style="padding:20px">All products in stock!</div>':
+        [...out,...low].map(p=>`
+          <div class="report-row">
+            <span class="report-label">${p.name} <small style="color:var(--text3)">${p.size}</small></span>
+            <span class="report-val" style="color:${out.includes(p)?'var(--red)':'var(--amber)'}">
+              ${p.stockCases||0} / ${p.reorderLimit} cs
+            </span>
+          </div>`).join('')}
+    </div>`;
+}
+
+// ── PURCHASE ORDER ────────────────────────────────────────────────────────
+const PO_KEY = 'tienda_po_v1';
+let poItems = {}; // {productId: caseQty}
+let poSearch = '';
+let poOpenCats = new Set();
+
+function loadPO(){try{const s=localStorage.getItem(PO_KEY);if(s)poItems=JSON.parse(s);}catch(e){}}
+function savePO(){localStorage.setItem(PO_KEY,JSON.stringify(poItems));}
+loadPO();
+
+function poTotal(){
+  return Object.entries(poItems).reduce((a,[id,qty])=>{
+    const p=products.find(x=>x.id==id);
+    return a+(p&&qty?qty*p.caseCost:0);
+  },0);
+}
+function poCount(){return Object.values(poItems).reduce((a,b)=>a+(b||0),0);}
+function poLineCount(){return Object.keys(poItems).filter(id=>poItems[id]>0).length;}
+
+function updatePOBadge(){
+  const n=poLineCount();
+  const badge=document.getElementById('po-nav-badge');
+  if(badge){badge.style.display=n>0?'inline':'none';badge.textContent=n;}
+}
+
+function poAdj(id,delta){
+  const cur=poItems[id]||0;
+  const nv=Math.max(0,cur+delta);
+  if(nv===0) delete poItems[id]; else poItems[id]=nv;
+  savePO();
+  updatePOBadge();
+  // update just the row without full re-render
+  const valEl=document.getElementById('poqv-'+id);
+  const minusBtn=document.getElementById('poqm-'+id);
+  const row=document.getElementById('porow-'+id);
+  if(valEl) valEl.textContent=nv||0;
+  if(minusBtn){minusBtn.style.opacity=nv>0?'1':'.35';}
+  if(row){row.classList.toggle('in-po',nv>0);}
+  updatePOStickyBar();
+}
+
+function updatePOStickyBar(){
+  const bar=document.getElementById('po-sticky-bar');
+  const n=poLineCount(), tot=poTotal();
+  if(!bar) return;
+  if(n===0){bar.style.display='none';return;}
+  bar.style.display='block';
+  const b=bar.querySelector('b'), sp=bar.querySelector('span');
+  if(b) b.textContent='$'+tot.toFixed(2);
+  if(sp) sp.textContent=n+' item'+(n===1?'':'s')+' · '+poCount()+' cases';
+}
+
+function renderPO(){
+  const cats=[...new Set(products.map(p=>p.category))].sort();
+  let filtered=products;
+  if(poSearch){
+    const q=poSearch.toLowerCase();
+    filtered=products.filter(p=>p.name.toLowerCase().includes(q)||(p.company||'').toLowerCase().includes(q)||(p.category||'').toLowerCase().includes(q));
+  }
+
+  const catsHTML=cats.map(cat=>{
+    const catProds=filtered.filter(p=>p.category===cat);
+    if(!catProds.length) return '';
+    const inPO=catProds.filter(p=>poItems[p.id]>0).length;
+    const isOpen=poOpenCats.has(cat)||!!poSearch;
+    const cs=catStyle(cat);const [bg,fg]=cs.split(';');
+    return `<div class="po-cat-section">
+      <div class="po-cat-hdr ${isOpen?'open':''}" onclick="togglePOCat('${cat}')">
+        <span style="display:flex;align-items:center;gap:8px">
+          <span style="background:${bg};${fg};padding:2px 8px;border-radius:8px;font-size:11px">${cat}</span>
+          <span style="font-weight:400;color:var(--text3)">${catProds.length} products</span>
+          ${inPO?`<span style="background:#e8f5ee;color:#1a7a3f;padding:2px 7px;border-radius:8px;font-size:11px;font-weight:600">${inPO} added</span>`:''}
+        </span>
+        <span class="cat-arrow">›</span>
+      </div>
+      <div class="po-cat-body ${isOpen?'open':''}">
+        ${catProds.map(p=>`
+          <div class="po-prod-row ${poItems[p.id]>0?'in-po':''}" id="porow-${p.id}">
+            <div class="po-prod-info">
+              <div class="name">${p.name}</div>
+              <div class="detail">${p.company||'—'} · ${p.size} · $${p.caseCost.toFixed(2)}/cs · ${p.caseQty}u/cs</div>
+            </div>
+            <div class="po-qty-ctrl">
+              <button class="po-qty-btn" id="poqm-${p.id}" style="opacity:${poItems[p.id]>0?'1':'.35'}" onclick="poAdj(${p.id},-1)">−</button>
+              <span class="po-qty-val" id="poqv-${p.id}">${poItems[p.id]||0}</span>
+              <button class="po-qty-btn add" onclick="poAdj(${p.id},1)">+</button>
+            </div>
+          </div>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+
+  const n=poLineCount(), tot=poTotal();
+
+  document.getElementById('screen-po').innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <div style="font-size:16px;font-weight:600">Purchase Order</div>
+      ${n>0?`<button onclick="openPOPreview()" style="background:var(--green);color:#fff;border:none;border-radius:8px;padding:7px 14px;font-size:13px;font-weight:600;cursor:pointer">View PO (${n})</button>`:''}
+    </div>
+    <div class="search-wrap">
+      <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input type="search" placeholder="Search products to add…" value="${poSearch}" oninput="setPOSearch(this.value)" autocomplete="off">
+    </div>
+    ${n>0?`<div style="background:#e8f5ee;border:1px solid #a8d5b5;border-radius:10px;padding:10px 14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center">
+      <span style="font-size:13px;color:#1a5c30"><b>${n}</b> items · <b>${poCount()}</b> cases</span>
+      <span style="font-size:15px;font-weight:700;color:#1a7a3f">$${tot.toFixed(2)}</span>
+    </div>`:''}
+    <div id="po-cat-list">${catsHTML}</div>
+    <div id="po-sticky-bar" style="display:${n>0?'block':'none'}" class="po-sticky">
+      <div class="po-sticky-inner">
+        <div><b>$${tot.toFixed(2)}</b><br><span>${n} item${n===1?'':'s'} · ${poCount()} cases</span></div>
+        <button class="po-view-btn" onclick="openPOPreview()">View & Send</button>
+      </div>
+    </div>`;
+}
+
+function togglePOCat(cat){
+  if(poOpenCats.has(cat)) poOpenCats.delete(cat); else poOpenCats.add(cat);
+  // toggle DOM directly without full re-render
+  const sections=document.querySelectorAll('.po-cat-section');
+  sections.forEach(sec=>{
+    const hdr=sec.querySelector('.po-cat-hdr');
+    const body=sec.querySelector('.po-cat-body');
+    const label=sec.querySelector('.po-cat-hdr span span');
+    if(label&&label.textContent.trim()===cat){
+      hdr.classList.toggle('open',poOpenCats.has(cat));
+      body.classList.toggle('open',poOpenCats.has(cat));
+    }
+  });
+}
+
+function setPOSearch(v){poSearch=v;renderPO();}
+
+// ── PO PREVIEW / SEND ─────────────────────────────────────────────────────
+function openPOPreview(){
+  const lines=Object.entries(poItems).filter(([,q])=>q>0).map(([id,qty])=>{
+    const p=products.find(x=>x.id==id);
+    return p?{p,qty}:null;
+  }).filter(Boolean).sort((a,b)=>a.p.category.localeCompare(b.p.category)||a.p.name.localeCompare(b.p.name));
+
+  const total=lines.reduce((a,{p,qty})=>a+qty*p.caseCost,0);
+  const date=new Date().toLocaleDateString('en-CA',{year:'numeric',month:'short',day:'numeric'});
+  const poNum='PO-'+new Date().toISOString().slice(0,10).replace(/-/g,'');
+
+  // group by category
+  const cats=[...new Set(lines.map(l=>l.p.category))];
+  const grouped=cats.map(cat=>{
+    const items=lines.filter(l=>l.p.category===cat);
+    return `<div style="margin-bottom:12px">
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:6px">${cat}</div>
+      ${items.map(({p,qty})=>`
+        <div class="po-line">
+          <div class="po-line-name">
+            ${p.name}
+            <small>${p.company||'—'} · ${p.size} · ${p.caseQty} u/cs</small>
+          </div>
+          <div class="po-line-qty">
+            <button class="po-qty-btn" style="width:24px;height:24px;font-size:14px" onclick="poAdj(${p.id},-1);refreshPOPreview()">−</button>
+            <span style="width:24px;text-align:center;font-weight:600;font-size:13px" id="prev-qty-${p.id}">${qty}</span>
+            <button class="po-qty-btn add" style="width:24px;height:24px;font-size:14px" onclick="poAdj(${p.id},1);refreshPOPreview()">+</button>
+          </div>
+          <div class="po-line-cost" id="prev-cost-${p.id}">$${(qty*p.caseCost).toFixed(2)}</div>
+        </div>`).join('')}
+    </div>`;
+  }).join('');
+
+  openModal('po-preview','Purchase Order',`
+    <div style="background:#f7f7f5;border-radius:10px;padding:12px 14px;margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+        <span style="font-size:12px;color:var(--text3)">PO Number</span>
+        <span style="font-size:12px;font-weight:600">${poNum}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+        <span style="font-size:12px;color:var(--text3)">Date</span>
+        <span style="font-size:12px">${date}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between">
+        <span style="font-size:12px;color:var(--text3)">Supplier</span>
+        <span style="font-size:12px">Mexican Wholesaler</span>
+      </div>
+    </div>
+    <div id="po-preview-lines">${grouped}</div>
+    <div style="border-top:2px solid var(--border);padding-top:12px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center">
+      <span style="font-weight:600">Total</span>
+      <span id="po-preview-total" style="font-size:18px;font-weight:700;color:var(--green)">$${total.toFixed(2)}</span>
+    </div>
+    <button class="btn btn-primary" onclick="sharePO('${poNum}','${date}')">Share / Send PO</button>
+    <button class="btn btn-secondary" onclick="copyPOText('${poNum}','${date}')">Copy as text</button>
+    <button class="btn btn-danger" style="background:#fff;color:var(--red);border:1px solid var(--red);margin-top:8px" onclick="clearPO()">Clear PO</button>
+  `);
+}
+
+function refreshPOPreview(){
+  const lines=Object.entries(poItems).filter(([,q])=>q>0).map(([id,qty])=>{
+    const p=products.find(x=>x.id==id); return p?{p,qty}:null;
+  }).filter(Boolean);
+  const total=lines.reduce((a,{p,qty})=>a+qty*p.caseCost,0);
+  lines.forEach(({p,qty})=>{
+    const qEl=document.getElementById('prev-qty-'+p.id);
+    const cEl=document.getElementById('prev-cost-'+p.id);
+    if(qEl) qEl.textContent=qty;
+    if(cEl) cEl.textContent='$'+(qty*p.caseCost).toFixed(2);
+  });
+  const tEl=document.getElementById('po-preview-total');
+  if(tEl) tEl.textContent='$'+total.toFixed(2);
+}
+
+function buildPOText(poNum,date){
+  const lines=Object.entries(poItems).filter(([,q])=>q>0).map(([id,qty])=>{
+    const p=products.find(x=>x.id==id); return p?{p,qty}:null;
+  }).filter(Boolean).sort((a,b)=>a.p.category.localeCompare(b.p.category));
+  const total=lines.reduce((a,{p,qty})=>a+qty*p.caseCost,0);
+  let txt=`PURCHASE ORDER ${poNum}\nDate: ${date}\nSupplier: Mexican Wholesaler\n`;
+  txt+=`${'─'.repeat(40)}\n`;
+  let lastCat='';
+  lines.forEach(({p,qty})=>{
+    if(p.category!==lastCat){txt+=`\n${p.category.toUpperCase()}\n`;lastCat=p.category;}
+    txt+=`  ${p.name} ${p.size}\n    ${qty} cases × $${p.caseCost.toFixed(2)} = $${(qty*p.caseCost).toFixed(2)}\n`;
+  });
+  txt+=`\n${'─'.repeat(40)}\nTOTAL: $${total.toFixed(2)}\n`;
+  return txt;
+}
+
+function sharePO(poNum,date){
+  const txt=buildPOText(poNum,date);
+  if(navigator.share){
+    navigator.share({title:`Purchase Order ${poNum}`,text:txt}).catch(()=>{});
+  } else {
+    copyPOText(poNum,date);
+  }
+}
+
+function copyPOText(poNum,date){
+  const txt=buildPOText(poNum,date);
+  if(navigator.clipboard){
+    navigator.clipboard.writeText(txt).then(()=>toast('PO copied to clipboard'));
+  } else {
+    const ta=document.createElement('textarea');
+    ta.value=txt;document.body.appendChild(ta);ta.select();
+    document.execCommand('copy');document.body.removeChild(ta);
+    toast('PO copied to clipboard');
+  }
+}
+
+function clearPO(){
+  if(!confirm('Clear the entire PO?')) return;
+  poItems={};savePO();updatePOBadge();
+  closeModal();renderPO();
+  toast('PO cleared');
+}
+
+// ── PRICE HISTORY ─────────────────────────────────────────────────────────
+const PRICE_HIST_KEY = 'tienda_pricehistory_v1';
+let priceHistory = {}; // {productId: [{date, caseCost}]}
+
+function loadPriceHistory(){
+  try{const s=localStorage.getItem(PRICE_HIST_KEY);if(s)priceHistory=JSON.parse(s);}catch(e){}
+}
+function savePriceHistory(){localStorage.setItem(PRICE_HIST_KEY,JSON.stringify(priceHistory));}
+loadPriceHistory();
+
+function recordPriceIfChanged(product, newCaseCost){
+  const id = String(product.id);
+  const oldCost = product.caseCost;
+  if(Math.abs(newCaseCost - oldCost) < 0.005) return;
+  if(!priceHistory[id]) priceHistory[id]=[];
+  priceHistory[id].push({date: new Date().toLocaleDateString('en-CA'), caseCost: newCaseCost, prev: oldCost});
+  if(priceHistory[id].length > 20) priceHistory[id] = priceHistory[id].slice(-20);
+  savePriceHistory();
+}
+
+// ── SALES TRACKING ─────────────────────────────────────────────────────────
+const SALES_KEY = 'tienda_sales_v1';
+let salesData = {}; // {productId: {units, revenue}}
+
+function loadSales(){try{const s=localStorage.getItem(SALES_KEY);if(s)salesData=JSON.parse(s);}catch(e){}}
+function saveSales(){localStorage.setItem(SALES_KEY,JSON.stringify(salesData));}
+loadSales();
+
+function recordSale(productId, unitsSold){
+  const p = products.find(x=>x.id==productId);
+  if(!p) return;
+  const id = String(productId);
+  if(!salesData[id]) salesData[id]={units:0,revenue:0,profit:0};
+  salesData[id].units += unitsSold;
+  salesData[id].revenue += unitsSold * p.retailPrice;
+  salesData[id].profit += unitsSold * (p.retailPrice - p.unitCost);
+  saveSales();
+}
+
+function renderSales(){
+  const screen = document.getElementById('screen-sales');
+
+  // Total stats
+  const totalRev = Object.values(salesData).reduce((a,s)=>a+s.revenue,0);
+  const totalProfit = Object.values(salesData).reduce((a,s)=>a+s.profit,0);
+  const totalUnits = Object.values(salesData).reduce((a,s)=>a+s.units,0);
+  const margin = totalRev>0 ? totalProfit/totalRev*100 : 0;
+
+  // Top sellers by units
+  const ranked = Object.entries(salesData)
+    .map(([id,s])=>({p:products.find(x=>x.id==id),s}))
+    .filter(x=>x.p)
+    .sort((a,b)=>b.s.units-a.s.units);
+  const maxUnits = ranked.length ? ranked[0].s.units : 1;
+
+  // By category
+  const catRevs = {};
+  Object.entries(salesData).forEach(([id,s])=>{
+    const p=products.find(x=>x.id==id); if(!p) return;
+    catRevs[p.category]=(catRevs[p.category]||0)+s.revenue;
+  });
+  const catList = Object.entries(catRevs).sort((a,b)=>b[1]-a[1]);
+
+  const hasSales = totalUnits > 0;
+
+  // Margin by product (top 8)
+  const marginRows = [...ranked].sort((a,b)=>{
+    const ma = a.s.revenue>0?a.s.profit/a.s.revenue:0;
+    const mb = b.s.revenue>0?b.s.profit/b.s.revenue:0;
+    return mb-ma;
+  }).slice(0,8);
+
+  screen.innerHTML = `
+    <div style="font-size:16px;font-weight:600;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center">
+      Sales & Profit
+      <button onclick="openLogSaleModal()" style="background:var(--green);color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer">+ Log sale</button>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="stat-label">Revenue</div><div class="stat-val" style="font-size:18px">$${totalRev.toFixed(0)}</div></div>
+      <div class="stat"><div class="stat-label">Profit</div><div class="stat-val" style="font-size:18px;color:var(--green)">$${totalProfit.toFixed(0)}</div></div>
+      <div class="stat"><div class="stat-label">Units sold</div><div class="stat-val">${totalUnits}</div></div>
+      <div class="stat"><div class="stat-label">Avg margin</div><div class="stat-val" style="font-size:18px">${margin.toFixed(1)}%</div></div>
+    </div>
+    ${!hasSales ? `<div class="card"><div class="empty" style="padding:24px">No sales logged yet.<br><br>
+      <button onclick="openLogSaleModal()" style="background:var(--green);color:#fff;border:none;border-radius:8px;padding:9px 18px;font-size:14px;font-weight:600;cursor:pointer">Log your first sale</button>
+    </div></div>` : `
+    <div class="card">
+      <div class="sec-hdr"><h3>Top sellers</h3></div>
+      ${ranked.slice(0,10).map(({p,s})=>`
+        <div class="sale-row">
+          <span class="sale-name">${p.name}</span>
+          <div class="sale-bar-wrap"><div class="sale-bar" style="width:${Math.round(s.units/maxUnits*100)}%"></div></div>
+          <span class="sale-val">${s.units} u</span>
+        </div>`).join('')}
+    </div>
+    <div class="card">
+      <div class="sec-hdr"><h3>Revenue by category</h3></div>
+      ${catList.map(([cat,rev])=>`
+        <div class="report-row">
+          <span class="report-label">${cat}</span>
+          <span class="report-val">$${rev.toFixed(2)}</span>
+        </div>`).join('')}
+    </div>
+    <div class="card">
+      <div class="sec-hdr"><h3>Best margins</h3></div>
+      ${marginRows.map(({p,s})=>{
+        const m=s.revenue>0?s.profit/s.revenue*100:0;
+        return `<div class="report-row">
+          <span class="report-label">${p.name}<br><small style="color:var(--text3)">${p.category}</small></span>
+          <span class="report-val" style="color:${m>=40?'var(--green)':m>=25?'var(--amber)':'var(--red)'}">${m.toFixed(1)}%</span>
+        </div>`;}).join('')}
+    </div>`}`;
+}
+
+function openLogSaleModal(){
+  const cats=[...new Set(products.map(p=>p.category))].sort();
+  openModal('log-sale','Log a Sale',`
+    <p style="font-size:13px;color:var(--text3);margin-bottom:14px">Record units sold to track profit and top sellers.</p>
+    <div class="form-group">
+      <label>Search product</label>
+      <input type="text" id="sale-search" placeholder="Type product name…" oninput="filterSaleProducts(this.value)" autocomplete="off">
+    </div>
+    <div id="sale-product-list" style="max-height:200px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;margin-bottom:12px">
+      ${products.slice(0,10).map(p=>`
+        <div onclick="selectSaleProduct(${p.id})" id="sale-opt-${p.id}"
+          style="padding:9px 12px;cursor:pointer;border-bottom:1px solid #f0f0f0;font-size:13px">
+          ${p.name} <span style="color:var(--text3);font-size:11px">${p.size} · $${p.retailPrice.toFixed(2)}</span>
+        </div>`).join('')}
+    </div>
+    <div id="sale-selected" style="display:none;background:#e8f5ee;border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:13px;font-weight:500;color:var(--green)"></div>
+    <div class="form-group"><label>Units sold</label><input type="number" id="sale-units" value="1" min="1"></div>
+    <input type="hidden" id="sale-product-id" value="">
+    <button class="btn btn-primary" onclick="confirmSale()">Record sale</button>
+    <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+  `);
+}
+
+let _saleSelectedId = null;
+function filterSaleProducts(q){
+  const list = document.getElementById('sale-product-list');
+  if(!list) return;
+  const filtered = q ? products.filter(p=>p.name.toLowerCase().includes(q.toLowerCase())||(p.company||'').toLowerCase().includes(q.toLowerCase())) : products.slice(0,10);
+  list.innerHTML = filtered.slice(0,15).map(p=>`
+    <div onclick="selectSaleProduct(${p.id})" id="sale-opt-${p.id}"
+      style="padding:9px 12px;cursor:pointer;border-bottom:1px solid #f0f0f0;font-size:13px">
+      ${p.name} <span style="color:var(--text3);font-size:11px">${p.size} · $${p.retailPrice.toFixed(2)}</span>
+    </div>`).join('');
+}
+function selectSaleProduct(id){
+  _saleSelectedId = id;
+  const p = products.find(x=>x.id===id);
+  const sel = document.getElementById('sale-selected');
+  const inp = document.getElementById('sale-product-id');
+  if(sel){ sel.style.display='block'; sel.textContent=`Selected: ${p.name} ${p.size} — $${p.retailPrice.toFixed(2)}/unit`; }
+  if(inp) inp.value=id;
+  document.querySelectorAll('[id^=sale-opt-]').forEach(el=>el.style.background='');
+  const el=document.getElementById('sale-opt-'+id); if(el) el.style.background='#e8f5ee';
+}
+function confirmSale(){
+  const id = _saleSelectedId || parseInt(document.getElementById('sale-product-id').value);
+  const units = parseInt(document.getElementById('sale-units').value)||1;
+  if(!id){alert('Please select a product');return;}
+  const p=products.find(x=>x.id===id);
+  if(!p){alert('Product not found');return;}
+  recordSale(id, units);
+  // deduct from stock
+  const totalUnitsInStock = (p.stockCases||0)*p.caseQty + (p.stockUnits||0);
+  if(units <= (p.stockUnits||0)){
+    p.stockUnits -= units;
+  } else {
+    const remaining = units - (p.stockUnits||0);
+    p.stockUnits = 0;
+    const casesNeeded = Math.ceil(remaining/p.caseQty);
+    p.stockCases = Math.max(0,(p.stockCases||0)-casesNeeded);
+  }
+  saveData(products);
+  closeModal();
+  _saleSelectedId=null;
+  toast(`Recorded ${units} × ${p.name}`);
+  renderSales();
+  updateAlertBadge();
+}
+
+// ── ALERTS & SMART REORDER ────────────────────────────────────────────────
+function getAlerts(){
+  const alerts=[];
+  // out of stock
+  products.filter(p=>(p.stockCases||0)===0).forEach(p=>{
+    alerts.push({type:'critical',product:p,msg:`Out of stock`,sub:`Last reorder limit: ${p.reorderLimit} cases`});
+  });
+  // at/below reorder limit
+  products.filter(p=>(p.stockCases||0)>0&&(p.stockCases||0)<=p.reorderLimit).forEach(p=>{
+    alerts.push({type:'warning',product:p,msg:`Low stock — ${p.stockCases} case${p.stockCases===1?'':'s'} left`,sub:`Reorder when ≤${p.reorderLimit} cases`});
+  });
+  // price increase alerts
+  Object.entries(priceHistory).forEach(([id,hist])=>{
+    if(!hist.length) return;
+    const last=hist[hist.length-1];
+    const pct=((last.caseCost-last.prev)/last.prev*100);
+    if(pct>5){
+      const p=products.find(x=>x.id==id);
+      if(p) alerts.push({type:'info',product:p,msg:`Price up ${pct.toFixed(1)}% on last delivery`,sub:`$${last.prev.toFixed(2)} → $${last.caseCost.toFixed(2)} per case`});
+    }
+  });
+  return alerts;
+}
+
+function updateAlertBadge(){
+  const n=getAlerts().length;
+  const b=document.getElementById('alert-nav-badge');
+  if(b){b.style.display=n>0?'inline':'none';b.textContent=n;}
+}
+
+function renderAlerts(){
+  const alerts=getAlerts();
+  const critical=alerts.filter(a=>a.type==='critical');
+  const warnings=alerts.filter(a=>a.type==='warning');
+  const infos=alerts.filter(a=>a.type==='info');
+
+  const icon={critical:'🔴',warning:'🟡',info:'🔵'};
+  function renderGroup(list,title){
+    if(!list.length) return '';
+    return `<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin:12px 0 6px">${title}</div>
+    ${list.map(a=>`
+      <div class="alert-card ${a.type}">
+        <div class="alert-icon">${icon[a.type]}</div>
+        <div class="alert-body">
+          <div class="alert-title">${a.product.name} <span style="font-weight:400;font-size:11px;color:var(--text3)">${a.product.size}</span></div>
+          <div class="alert-sub">${a.msg}</div>
+          <div class="alert-sub">${a.sub}</div>
+          ${a.type!=='info'?`<button class="alert-action" onclick="quickAddToPO(${a.product.id})">Add to PO</button>`:''}
+        </div>
+      </div>`).join('')}`;
+  }
+
+  // Smart reorder suggestion
+  const needReorder=products.filter(p=>(p.stockCases||0)<=p.reorderLimit);
+  const suggestTotal=needReorder.reduce((a,p)=>{
+    const suggestCases=Math.max(p.reorderLimit*2, 4);
+    return a+suggestCases*p.caseCost;
+  },0);
+
+  document.getElementById('screen-alerts').innerHTML=`
+    <div style="font-size:16px;font-weight:600;margin-bottom:4px">Alerts</div>
+    <div style="font-size:12px;color:var(--text3);margin-bottom:12px">${alerts.length} active alert${alerts.length===1?'':'s'}</div>
+    ${needReorder.length?`
+    <div class="card" style="background:#f0faf4;border-color:#a8d5b5">
+      <div style="font-size:13px;font-weight:600;color:var(--green);margin-bottom:6px">Smart reorder suggestion</div>
+      <div style="font-size:12px;color:var(--text3);margin-bottom:10px">${needReorder.length} products need restocking — estimated order: <b>$${suggestTotal.toFixed(0)}</b></div>
+      <button onclick="addAllLowToPO()" style="background:var(--green);color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer">Add all ${needReorder.length} to PO</button>
+    </div>`:''}
+    ${!alerts.length?`<div class="card"><div class="empty" style="padding:30px">All good — no alerts right now!</div></div>`:''}
+    ${renderGroup(critical,'Out of stock')}
+    ${renderGroup(warnings,'Low stock')}
+    ${renderGroup(infos,'Price changes')}`;
+}
+
+function quickAddToPO(id){
+  const p=products.find(x=>x.id===id);
+  if(!p) return;
+  const suggest=Math.max(p.reorderLimit*2,4);
+  poItems[id]=(poItems[id]||0)+suggest;
+  savePO();updatePOBadge();
+  toast(`Added ${suggest} cases of ${p.name} to PO`);
+}
+
+function addAllLowToPO(){
+  const needReorder=products.filter(p=>(p.stockCases||0)<=p.reorderLimit);
+  needReorder.forEach(p=>{
+    const suggest=Math.max(p.reorderLimit*2,4);
+    poItems[p.id]=(poItems[p.id]||0)+suggest;
+  });
+  savePO();updatePOBadge();
+  toast(`Added ${needReorder.length} products to PO`);
+  nav('po');
+}
+
+// ── PRICE HISTORY IN PRODUCT MODAL ────────────────────────────────────────
+function renderPriceHistory(productId){
+  const hist=(priceHistory[String(productId)]||[]).slice(-8).reverse();
+  if(!hist.length) return `<div style="font-size:12px;color:var(--text3);padding:8px 0">No price changes recorded yet</div>`;
+  return hist.map(h=>{
+    const pct=((h.caseCost-h.prev)/h.prev*100);
+    const cls=pct>0?'ph-change-up':'ph-change-dn';
+    const arrow=pct>0?'↑':'↓';
+    return `<div class="ph-row">
+      <span style="color:var(--text3);font-size:12px">${h.date}</span>
+      <span>$${h.caseCost.toFixed(2)}/cs</span>
+      <span class="${cls}">${arrow}${Math.abs(pct).toFixed(1)}%</span>
+    </div>`;
+  }).join('');
+}
+
+// Patch saveProduct to record price history
+const _origSaveProduct = saveProduct;
+function saveProduct(id){
+  const p=products.find(x=>x.id===id);
+  if(p){
+    const newCost=parseFloat(document.getElementById('edit-casecost').value)||0;
+    recordPriceIfChanged(p, newCost);
+  }
+  _origSaveProduct(id);
+}
+
+// ── BARCODE SCANNER ────────────────────────────────────────────────────────
+let _scanStream=null;
+let _scanInterval=null;
+let _scanContext='search'; // 'search' | 'receive' | 'po'
+
+function openScanner(context){
+  _scanContext=context||'search';
+  document.getElementById('scanner-overlay').classList.add('open');
+  document.getElementById('scanner-manual-input').value='';
+  setScanStatus('Starting camera…');
+  startCamera();
+}
+function closeScanner(){
+  document.getElementById('scanner-overlay').classList.remove('open');
+  stopCamera();
+}
+function stopCamera(){
+  if(_scanStream){_scanStream.getTracks().forEach(t=>t.stop());_scanStream=null;}
+  if(_scanInterval){clearInterval(_scanInterval);_scanInterval=null;}
+  if(window._zxingReader){try{window._zxingReader.reset();}catch(e){} window._zxingReader=null;}
+}
+function setScanStatus(msg){
+  const el=document.getElementById('scan-status');
+  if(el) el.textContent=msg;
+}
+function startCamera(){
+  // Must be HTTPS or localhost — check and warn
+  if(location.protocol==='file:'){
+    setScanStatus('⚠ Open this file via HTTPS for camera access. Use manual entry below.');
+    return;
+  }
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    setScanStatus('Camera not supported — use manual entry below.');
+    return;
+  }
+  const video=document.getElementById('scanner-video');
+  // Android Chrome: request back camera explicitly
+  const constraints={
+    video:{
+      facingMode:{ideal:'environment'},
+      width:{ideal:1920},
+      height:{ideal:1080}
+    }
+  };
+  navigator.mediaDevices.getUserMedia(constraints)
+    .then(stream=>{
+      _scanStream=stream;
+      video.srcObject=stream;
+      // Critical for Android: must set these before play()
+      video.setAttribute('autoplay','');
+      video.setAttribute('playsinline','');
+      video.setAttribute('muted','');
+      video.muted=true;
+      video.onloadedmetadata=()=>{
+        video.play().then(()=>{
+          setScanStatus('');
+          startBarcodeDetection(video);
+        }).catch(e=>{
+          setScanStatus('Tap screen to activate camera');
+          // Android sometimes needs a user gesture after load
+          video.addEventListener('click',()=>video.play(),{once:true});
+        });
+      };
+      // Fallback if onloadedmetadata already fired
+      if(video.readyState>=1){
+        video.play().catch(()=>{});
+        startBarcodeDetection(video);
+        setScanStatus('');
+      }
+    })
+    .catch(err=>{
+      console.error('Camera error:',err);
+      if(err.name==='NotAllowedError'){
+        setScanStatus('Camera permission denied. Allow camera in browser settings, then retry.');
+      } else if(err.name==='NotFoundError'){
+        setScanStatus('No camera found on this device.');
+      } else {
+        setScanStatus('Camera error: '+err.message+'. Use manual entry below.');
+      }
+    });
+}
+function startBarcodeDetection(video){
+  // Method 1: Native BarcodeDetector API (Android Chrome 83+)
+  if('BarcodeDetector' in window){
+    setScanStatus('Align barcode in frame');
+    const bd=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128','code_39','itf','codabar']});
+    _scanInterval=setInterval(async()=>{
+      try{
+        if(video.readyState>=2&&!document.hidden){
+          const codes=await bd.detect(video);
+          if(codes.length){
+            clearInterval(_scanInterval);
+            handleBarcode(codes[0].rawValue);
+          }
+        }
+      }catch(e){}
+    },300);
+    return;
+  }
+  // Method 2: ZXing-js fallback (works everywhere)
+  setScanStatus('Loading scanner library…');
+  const script=document.createElement('script');
+  script.src='https://unpkg.com/@zxing/library@0.19.1/umd/index.min.js';
+  script.onload=()=>{
+    try{
+      const codeReader=new ZXing.BrowserMultiFormatReader();
+      window._zxingReader=codeReader;
+      setScanStatus('Align barcode in frame');
+      codeReader.decodeFromVideoElement(video,(result,err)=>{
+        if(result){
+          codeReader.reset();
+          handleBarcode(result.getText());
+        }
+      });
+    }catch(e){
+      setScanStatus('Scanner unavailable — use manual entry below.');
+    }
+  };
+  script.onerror=()=>setScanStatus('Could not load scanner — use manual entry below.');
+  document.head.appendChild(script);
+}
+function scanManual(val){
+  if(val) handleBarcode(val.trim());
+}
+function handleBarcode(code){
+  stopCamera();
+  closeScanner();
+  // Search products by barcode field or fallback to name match
+  const match=products.find(p=>p.barcode===code);
+  if(match){
+    if(_scanContext==='receive'){nav('receive');setTimeout(()=>{const el=document.getElementById('recv-'+match.id);if(el)el.focus();},300);}
+    else if(_scanContext==='po'){poAdj(match.id,1);nav('po');renderPO();}
+    else{nav('inventory');setTimeout(()=>openProduct(match.id),300);}
+    toast('Found: '+match.name);
+  } else {
+    // Not matched — offer to assign barcode
+    openModal('barcode','Barcode not found',`
+      <p style="font-size:13px;color:var(--text3);margin-bottom:14px">Barcode <b>${code}</b> is not assigned to any product yet.</p>
+      <div class="form-group">
+        <label>Assign to product</label>
+        <input type="text" id="bc-search" placeholder="Search product name…" oninput="filterBCProducts(this.value)" autocomplete="off">
+      </div>
+      <div id="bc-list" style="max-height:200px;overflow-y:auto;border:1px solid var(--border);border-radius:8px">
+        ${products.slice(0,8).map(p=>`<div onclick="assignBarcode(${p.id},'${code}')" style="padding:9px 12px;cursor:pointer;border-bottom:1px solid #f0f0f0;font-size:13px">${p.name} <span style="color:var(--text3);font-size:11px">${p.size}</span></div>`).join('')}
+      </div>
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+    `);
+  }
+}
+function filterBCProducts(q){
+  const list=document.getElementById('bc-list');if(!list)return;
+  const filtered=q?products.filter(p=>p.name.toLowerCase().includes(q.toLowerCase())):products.slice(0,8);
+  list.innerHTML=filtered.slice(0,12).map(p=>`<div onclick="assignBarcode(${p.id},'${document.getElementById('bc-search')?'':''}${q||''}')" style="padding:9px 12px;cursor:pointer;border-bottom:1px solid #f0f0f0;font-size:13px">${p.name} <span style="color:var(--text3);font-size:11px">${p.size}</span></div>`).join('');
+}
+function assignBarcode(productId, code){
+  const p=products.find(x=>x.id===productId);
+  if(!p)return;
+  p.barcode=code;
+  saveData(products);
+  closeModal();
+  toast(`Barcode assigned to ${p.name}`);
+}
+
+// ── PDF EXPORT ─────────────────────────────────────────────────────────────
+function exportPOAsPDF(poNum, date){
+  const lines=Object.entries(poItems).filter(([,q])=>q>0).map(([id,qty])=>{
+    const p=products.find(x=>x.id==id);return p?{p,qty}:null;
+  }).filter(Boolean).sort((a,b)=>a.p.category.localeCompare(b.p.category)||a.p.name.localeCompare(b.p.name));
+  const total=lines.reduce((a,{p,qty})=>a+qty*p.caseCost,0);
+  const cats=[...new Set(lines.map(l=>l.p.category))];
+
+  const html=`<!DOCTYPE html><html><head><meta charset="UTF-8">
+  <style>
+    body{font-family:Arial,sans-serif;font-size:12px;color:#1a1a1a;padding:32px;max-width:700px;margin:0 auto}
+    h1{font-size:22px;color:#1a7a3f;margin-bottom:4px}
+    .meta{color:#888;font-size:11px;margin-bottom:20px}
+    .meta span{margin-right:20px}
+    .cat-header{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#888;border-top:1px solid #e0e0e0;padding-top:10px;margin-top:10px;margin-bottom:4px}
+    table{width:100%;border-collapse:collapse}
+    tr{border-bottom:1px solid #f0f0f0}
+    td{padding:7px 6px;vertical-align:top}
+    .num{text-align:right}
+    .total-row{border-top:2px solid #1a7a3f;font-weight:700;font-size:14px}
+    .total-row td{padding-top:10px}
+    .footer{margin-top:30px;font-size:10px;color:#aaa;text-align:center}
+  </style></head><body>
+  <h1>Purchase Order</h1>
+  <div class="meta">
+    <span><b>PO#</b> ${poNum}</span>
+    <span><b>Date</b> ${date}</span>
+    <span><b>Supplier</b> Mexican Wholesaler</span>
+  </div>
+  ${cats.map(cat=>{
+    const items=lines.filter(l=>l.p.category===cat);
+    return `<div class="cat-header">${cat}</div>
+    <table>
+      ${items.map(({p,qty})=>`<tr>
+        <td>${p.name}${p.company?' — '+p.company:''}</td>
+        <td style="color:#888;font-size:11px">${p.size}</td>
+        <td class="num">${qty} cs</td>
+        <td class="num">× $${p.caseCost.toFixed(2)}</td>
+        <td class="num"><b>$${(qty*p.caseCost).toFixed(2)}</b></td>
+      </tr>`).join('')}
+    </table>`;
+  }).join('')}
+  <table style="margin-top:16px"><tr class="total-row">
+    <td>Total</td><td></td><td></td><td></td>
+    <td class="num" style="color:#1a7a3f">$${total.toFixed(2)}</td>
+  </tr></table>
+  <div class="footer">Generated by Tienda Manager · ${date}</div>
+  </body></html>`;
+
+  const blob=new Blob([html],{type:'text/html'});
+  const url=URL.createObjectURL(blob);
+  const w=window.open(url,'_blank');
+  if(w){ setTimeout(()=>{w.print();},800); }
+  else { toast('Allow pop-ups to export PDF'); }
+}
+
+// Patch openPOPreview to add PDF button
+const _origOpenPOPreview = openPOPreview;
+function openPOPreview(){
+  _origOpenPOPreview();
+  // Inject PDF button after Share button renders
+  setTimeout(()=>{
+    const poNum='PO-'+new Date().toISOString().slice(0,10).replace(/-/g,'');
+    const date=new Date().toLocaleDateString('en-CA',{year:'numeric',month:'short',day:'numeric'});
+    const shareBtn=document.querySelector('#modal-body .btn-primary');
+    if(shareBtn){
+      const pdfBtn=document.createElement('button');
+      pdfBtn.className='btn btn-secondary';
+      pdfBtn.style.marginTop='0';
+      pdfBtn.style.background='#eff6ff';
+      pdfBtn.style.color='#1d6fa4';
+      pdfBtn.textContent='Export as PDF / Print';
+      pdfBtn.onclick=()=>exportPOAsPDF(poNum,date);
+      shareBtn.after(pdfBtn);
+    }
+  },50);
+}
+
+// ── WIRE nav() for new screens ─────────────────────────────────────────────
+const _origNav = nav;
+function nav(screen){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  const s=document.getElementById('screen-'+screen);
+  const b=document.getElementById('navbtn-'+screen);
+  if(s) s.classList.add('active');
+  if(b) b.classList.add('active');
+  if(screen==='dash') renderDash();
+  if(screen==='inventory') renderInventory();
+  if(screen==='receive') renderReceive();
+  if(screen==='po') renderPO();
+  if(screen==='alerts'){renderAlerts();}
+  if(screen==='sales') renderSales();
+  if(screen==='report') renderReport();
+}
+
+// ── INIT ─────────────────────────────────────────────────────────────────
+// Patch openProduct to show price history tab
+const _origOpenProduct = openProduct;
+function openProduct(id){
+  _origOpenProduct(id);
+  // append price history section inside modal after it renders
+  setTimeout(()=>{
+    const body=document.getElementById('modal-body');
+    if(!body) return;
+    const ph=document.createElement('div');
+    ph.style.cssText='margin-top:16px';
+    ph.innerHTML=`<h3 style="font-size:13px;font-weight:600;color:var(--text2);margin-bottom:8px">Price history</h3>
+      <div class="card" style="margin-bottom:0;padding:8px 12px">${renderPriceHistory(id)}</div>`;
+    body.appendChild(ph);
+  },30);
+}
+
+renderDash();
+updatePOBadge();
+updateAlertBadge();
+</script>
+</body>
+</html>
